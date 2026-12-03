@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-const isVercel = process.env.VERCEL === "1";
+// Vercel sets multiple environment variables we can check
+const isVercel = process.env.VERCEL === "1" || process.env.NOW_BUILDER === "1" || !!process.env.VERCEL_ENV;
 
 const config: NextConfig = {
   ...(isVercel ? {} : { output: "export", distDir: "dist" }),
