@@ -1,0 +1,11 @@
+{
+  "title": "pynora",
+  "description": "Provides AI-powered API solutions and tools for developers to integrate advanced language models into applications. Enables businesses to leverage cutting-edge AI capabilities for natural language processing and intelligent automation.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

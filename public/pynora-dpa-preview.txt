@@ -1,0 +1,11 @@
+PYNORA — DATA PROCESSING AGREEMENT OUTLINE
+Draft for review only. This is not an executed agreement or a legal notice.
+
+Before launch, confirm:
+- Controller and processor identities and contact details.
+- Processing purpose, categories, duration, and instructions.
+- Hosting and processing countries, subprocessors, and transfer safeguards.
+- Security measures, incident notice, and assistance with data rights.
+- Retention, return, deletion, audit, and agreement terms.
+
+The design preview does not process customer documents.

@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: pynora-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.vercel\.app
+      - key: OPENROUTER_SITE_URL
+        sync: false
+      - key: OPENROUTER_APP_NAME
+        value: Pynora
+      - key: OPENROUTER_TIMEOUT_SECONDS
+        value: "18"
+      - key: OPENROUTER_MODELS
+        value: '["openrouter/free","nvidia/nemotron-3.5-lightning:free","google/gemma-4-26b-a4b-it:free","nvidia/nemotron-3-ultra-550b-a55b:free"]'

@@ -1,0 +1,38 @@
+/* The approved landing palette and typography also apply to every product screen. */
+.pynora,
+.pd {
+  --color-canvas: #080809;
+  --color-stage: #101013;
+  --color-surface: #18181b;
+  --color-surface-raised: #222225;
+  --color-ink: #f8f8f2;
+  --color-muted: #b9b7af;
+  --color-border: #28282b;
+  --color-border-strong: #494642;
+  --color-amber: #ffad00;
+  --color-signal-orange: #ff8100;
+  --color-coral: #ff4f2a;
+  --color-signal-red: #e72016;
+  --color-focus: #ffbf53;
+  --color-art-map: #ecd2a4;
+  --color-mast: #bd9475;
+  --color-mast-light: #f1d5ba;
+  --pynora-display: "Oxanium", "Arial", sans-serif;
+  --pynora-body: "Inter", var(--font-sans);
+  --pynora-mono: "JetBrains Mono", monospace;
+  --pynora-panel-radius: 0;
+  --pynora-action-fill: var(--color-ink);
+  --pynora-action-ink: var(--color-stage);
+  --pynora-positive: color-mix(in srgb, var(--color-green) 61%, var(--color-ink));
+  --pynora-error: color-mix(in srgb, var(--color-coral) 58%, var(--color-ink));
+  
+  /* Mistral-inspired type scale */
+  --text-display: clamp(2.5rem, 7vw, 6rem);
+  --text-h1: clamp(2.5rem, 6vw, 4.5rem);
+  --text-h2: clamp(1.75rem, 4.5vw, 3.5rem);
+  --text-h3: clamp(1.5rem, 3.5vw, 2.75rem);
+  --text-h4: clamp(1.25rem, 2.5vw, 2rem);
+  --text-body-large: 1.25rem;
+  --text-body-base: 1rem;
+  --text-body-small: 0.8125rem;
+}

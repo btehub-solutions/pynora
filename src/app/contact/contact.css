@@ -1,0 +1,305 @@
+.ct-page {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--pynora-body);
+  letter-spacing: -0.01em;
+}
+
+.ct-main {
+  width: 100%;
+}
+
+.ct-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ct-hero-left {
+  padding: clamp(3rem, 7vw, 6.5rem) clamp(1.25rem, 3.8vw, 3.5rem) clamp(2.5rem, 5vw, 4rem);
+  border-right: 1px solid var(--color-border);
+}
+
+.ct-eyebrow {
+  margin-bottom: 1.5rem;
+  color: var(--color-muted);
+  font-family: var(--pynora-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.ct-title {
+  max-width: 14ch;
+  font-family: var(--pynora-body);
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.ct-hero-right {
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 3.8vw, 3.5rem);
+}
+
+.ct-hero-right p {
+  max-width: 24ch;
+  color: var(--color-ink);
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+}
+
+.ct-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: stretch;
+}
+
+.ct-left {
+  padding: clamp(2.25rem, 4.5vw, 4rem) clamp(1.25rem, 3.8vw, 3.5rem);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-stage);
+}
+
+.ct-help-title {
+  margin-bottom: 1.75rem;
+  font-size: clamp(1.75rem, 2.75vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.ct-cards {
+  display: grid;
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+}
+
+.ct-card {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-stage);
+}
+
+.ct-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ct-card-head h3 {
+  font-size: clamp(1.4rem, 2.1vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.ct-pixel-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+}
+
+.ct-bullets {
+  display: grid;
+  gap: 0.45rem;
+  padding-inline-start: 1.2rem;
+  list-style: disc;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.ct-bullets a,
+.ct-card-copy a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.ct-card-copy {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.ct-card-note {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.ct-btn-dark {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.ct-btn-dark:hover {
+  border-color: var(--color-muted);
+  background: var(--color-surface);
+}
+
+.ct-btn-dark.pynora-pixel-arrow::after {
+  width: 0.4rem;
+  height: 0.65rem;
+}
+
+.ct-right {
+  padding: clamp(2.25rem, 4.5vw, 4rem) clamp(1.25rem, 4.5vw, 4.5rem);
+  background: var(--color-canvas);
+}
+
+.ct-form {
+  display: grid;
+  max-width: 40rem;
+  gap: 1.35rem;
+}
+
+.ct-field {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.ct-field b {
+  margin-inline-start: 0.15rem;
+  color: var(--color-coral);
+}
+
+.ct-field input,
+.ct-field textarea {
+  width: 100%;
+  min-height: 2.85rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--color-stage);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.ct-field textarea {
+  min-height: 6.75rem;
+  resize: vertical;
+}
+
+.ct-field input::placeholder,
+.ct-field textarea::placeholder {
+  color: var(--color-muted);
+}
+
+.ct-field input:focus-visible,
+.ct-field textarea:focus-visible {
+  outline: 1px solid var(--color-focus);
+}
+
+.ct-counter {
+  justify-self: end;
+  color: var(--color-muted);
+  font-family: var(--pynora-mono);
+  font-size: 0.75rem;
+}
+
+.ct-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ct-checkbox input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  accent-color: var(--color-amber);
+}
+
+.ct-legal {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.ct-legal a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.ct-submit {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 2.85rem;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.6rem 1.15rem;
+  border: 0;
+  background: var(--color-ink);
+  color: var(--color-canvas);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ct-submit:hover {
+  background: var(--color-focus);
+}
+
+.ct-submit.pynora-pixel-arrow::after {
+  width: 0.45rem;
+  height: 0.7rem;
+}
+
+.ct-feedback {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-inline-start: 2px solid var(--color-amber);
+  background: var(--color-stage);
+  color: var(--color-ink);
+  font-size: 0.85rem;
+}
+
+.ct-page .pynora-footer {
+  background: var(--color-canvas);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 56rem) {
+  .ct-hero,
+  .ct-body {
+    grid-template-columns: 1fr;
+  }
+
+  .ct-hero-left,
+  .ct-left {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
