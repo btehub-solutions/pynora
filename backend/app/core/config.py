@@ -1,7 +1,8 @@
 import json
 from functools import lru_cache
 from pathlib import Path
-from pydantic import field_validator
+from typing import Union
+from pydantic import field_validator, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -11,7 +12,7 @@ class Settings(BaseSettings):
     app_name: str = "Pynora API"
     environment: str = "development"
     api_v1_prefix: str = "/api/v1"
-    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    cors_origins: Union[str, list[str]] = Field(default="http://localhost:3000,http://127.0.0.1:3000")
     cors_origin_regex: str | None = r"https://.*\.vercel\.app"
     database_path: str = str(BACKEND_DIR / "pynora.db")
     pynora_api_key: str = "pn_dev_replace_me"
@@ -28,13 +29,9 @@ class Settings(BaseSettings):
     openrouter_app_name: str = "Pynora"
     openrouter_timeout_seconds: float = 18.0
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", mode="after")
     @classmethod
-    def parse_cors_origins(cls, value: object) -> list[str]:
-        # Handle None or empty string
-        if not value:
-            return ["http://localhost:3000", "http://127.0.0.1:3000"]
-        
+    def parse_cors_origins(cls, value: Union[str, list[str]]) -> list[str]:
         # Already a list
         if isinstance(value, list):
             return value
@@ -47,8 +44,11 @@ class Settings(BaseSettings):
                 return ["http://localhost:3000", "http://127.0.0.1:3000"]
             # JSON array format
             if trimmed.startswith("["):
-                return json.loads(trimmed)
-            # Comma-separated format
+                try:
+                    return json.loads(trimmed)
+                except json.JSONDecodeError:
+                    pass
+            # Comma-separated format (or single URL)
             return [origin.strip() for origin in trimmed.split(",") if origin.strip()]
         
         # Fallback
