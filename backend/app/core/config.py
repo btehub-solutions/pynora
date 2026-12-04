@@ -30,13 +30,29 @@ class Settings(BaseSettings):
 
     @field_validator("cors_origins", mode="before")
     @classmethod
-    def parse_cors_origins(cls, value: object) -> object:
+    def parse_cors_origins(cls, value: object) -> list[str]:
+        # Handle None or empty string
+        if not value:
+            return ["http://localhost:3000", "http://127.0.0.1:3000"]
+        
+        # Already a list
+        if isinstance(value, list):
+            return value
+        
+        # Parse string
         if isinstance(value, str):
             trimmed = value.strip()
+            # Empty string
+            if not trimmed:
+                return ["http://localhost:3000", "http://127.0.0.1:3000"]
+            # JSON array format
             if trimmed.startswith("["):
                 return json.loads(trimmed)
+            # Comma-separated format
             return [origin.strip() for origin in trimmed.split(",") if origin.strip()]
-        return value
+        
+        # Fallback
+        return ["http://localhost:3000", "http://127.0.0.1:3000"]
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
