@@ -7,14 +7,19 @@ export const API_V1_BASE = `${API_ORIGIN}/api/v1`;
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAuthToken();
-  const response = await fetch(`${API_V1_BASE}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init?.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_V1_BASE}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init?.headers,
+      },
+    });
+  } catch {
+    throw new Error(`Cannot reach API server at ${API_ORIGIN}. Make sure the backend is running.`);
+  }
   if (!response.ok) {
     let detail = `Pynora API error: ${response.status}`;
     try {
