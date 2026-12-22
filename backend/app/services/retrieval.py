@@ -1,5 +1,5 @@
 import re
-import sqlite3
+from typing import Any
 
 from app.schemas.workspace import Citation
 
@@ -7,7 +7,7 @@ WORD_RE = re.compile(r"[A-Za-z0-9]{2,}")
 
 
 def retrieve_citations(
-    conn: sqlite3.Connection,
+    conn: Any,
     workspace_id: str,
     query: str,
     limit: int = 4,
@@ -25,7 +25,7 @@ def retrieve_citations(
     if not rows:
         return []
 
-    scored: list[tuple[int, sqlite3.Row]] = []
+    scored: list[tuple[int, Any]] = []
     for row in rows:
         content_lower = row["content"].lower()
         score = sum(1 for term in terms if term in content_lower)

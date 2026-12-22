@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     cors_origins: Union[str, list[str]] = Field(default="http://localhost:3000,http://127.0.0.1:3000")
     cors_origin_regex: str | None = r"https://.*\.vercel\.app"
+    database_url: str = ""
     database_path: str = str(BACKEND_DIR / "pynora.db")
     pynora_api_key: str = "pn_dev_replace_me"
 

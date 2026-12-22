@@ -1,19 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../components/ui";
+import { apiFetch } from "../lib/api";
+import { clearAuthSession, getAuthToken, getAuthUser, type AuthUser } from "../lib/auth";
 import PreviewProvider, { organisation, usePreview } from "./preview";
 import { screens } from "./routes";
 import { Brand, Chip, Icon } from "./ui";
 
 function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { workspace, workspaces, choose } = usePreview();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const switcherRef = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) {
+      router.replace("/sign-in/");
+      return;
+    }
+    setUser(getAuthUser());
+    void apiFetch<AuthUser>("/auth/me")
+      .then((me) => {
+        setUser(me);
+        setAuthReady(true);
+      })
+      .catch(() => {
+        clearAuthSession();
+        router.replace("/sign-in/");
+      });
+  }, [router]);
+
+  async function signOut() {
+    try {
+      await apiFetch("/auth/logout", { method: "POST" });
+    } catch {
+      // clear local session regardless
+    }
+    clearAuthSession();
+    router.replace("/sign-in/");
+  }
 
   useEffect(() => {
     if (!switcherOpen) return;
@@ -41,6 +74,17 @@ function Shell({ children }: { children: ReactNode }) {
       </Link>
     ));
 
+  if (!authReady) {
+    return null;
+  }
+
+  const orgName = user?.organisation || organisation;
+  const orgInitials = orgName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "PN";
+
   return (
     <div className="pd pd-shell">
       <Link className="pd-skip" href="#workspace-main">
@@ -56,9 +100,9 @@ function Shell({ children }: { children: ReactNode }) {
             aria-haspopup="menu"
             onClick={() => setSwitcherOpen((v) => !v)}
           >
-            <span className="pd-avatar">PN</span>
+            <span className="pd-avatar">{orgInitials}</span>
             <span>
-              <b>{organisation}</b>
+              <b>{orgName}</b>
               <small>{workspace.name}</small>
             </span>
             <Icon name="more" />
@@ -93,6 +137,9 @@ function Shell({ children }: { children: ReactNode }) {
           <Link href="/legal/privacy/" className="pd-nav-link">
             <Icon name="info" /> Privacy & processing
           </Link>
+          <button type="button" className="pd-nav-link pd-signout-btn" onClick={() => void signOut()}>
+            <Icon name="arrow" /> Sign out
+          </button>
         </div>
       </aside>
       <div className="pd-main-column">

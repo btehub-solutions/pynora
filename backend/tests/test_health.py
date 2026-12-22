@@ -83,3 +83,35 @@ def test_source_upload_masks_pii_and_chats(monkeypatch):
         assert len(body["citations"]) == 1
         assert "[EMAIL]" in body["citations"][0]["excerpt"]
         assert "ada@acme.ng" not in body["citations"][0]["excerpt"]
+
+
+def test_auth_register_login_and_me():
+    with TestClient(app) as client:
+        reg = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "ada@pynora.ng",
+                "password": "StrongPassword123!",
+                "organisation": "Pynora Labs",
+            },
+        )
+        assert reg.status_code == 201
+        token = reg.json()["token"]
+        assert reg.json()["user"]["organisation"] == "Pynora Labs"
+
+        me_res = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+        assert me_res.status_code == 200
+        assert me_res.json()["email"] == "ada@pynora.ng"
+
+        bad_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "ada@pynora.ng", "password": "wrong"},
+        )
+        assert bad_login.status_code == 401
+
+        good_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "ada@pynora.ng", "password": "StrongPassword123!"},
+        )
+        assert good_login.status_code == 200
+        assert good_login.json()["token"]

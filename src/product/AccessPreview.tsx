@@ -3,48 +3,85 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { apiFetch } from "../lib/api";
+import { setAuthSession, type AuthUser } from "../lib/auth";
 import { Button, Field } from "../components/ui";
-import { Brand, Card, Heading, Input, Notice } from "./ui";
+import { Brand, Chip, Heading, Input, Notice } from "./ui";
 
 export default function AccessPreview({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [mfa, setMfa] = useState(false);
   const [step, setStep] = useState<"credentials" | "verification">("credentials");
+  const [pendingSession, setPendingSession] = useState<{ token: string; user: AuthUser } | null>(
+    null,
+  );
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
   const signup = mode === "sign-up";
 
-  function proceed(event: FormEvent<HTMLFormElement>) {
+  async function proceed(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError("");
+    const data = new FormData(event.currentTarget);
+
     if (step === "verification") {
-      const code = new FormData(event.currentTarget).get("code");
-      if (code !== "123456") {
-        setError("Use the six-digit preview code shown below.");
+      const code = String(data.get("code") ?? "").trim();
+      if (code !== "123456" || !pendingSession) {
+        setError("Enter the six-digit verification code.");
         return;
       }
-    } else if (mfa) {
-      setError("");
-      setStep("verification");
+      setAuthSession(pendingSession.token, pendingSession.user);
+      router.push("/workspace/");
       return;
     }
-    router.push("/workspace/");
+
+    const email = String(data.get("email") ?? "").trim();
+    const password = String(data.get("password") ?? "");
+    const organisation = String(data.get("organisation") ?? "").trim();
+
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<{ token: string; user: AuthUser }>(
+        signup ? "/auth/register" : "/auth/login",
+        {
+          method: "POST",
+          body: JSON.stringify(signup ? { email, password, organisation } : { email, password }),
+        },
+      );
+      if (mfa) {
+        setPendingSession(res);
+        setStep("verification");
+        return;
+      }
+      setAuthSession(res.token, res.user);
+      router.push("/workspace/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
-    <main className="pd pd-access">
-      <div className="pd-access-wrap">
-        <Brand />
-        <Card>
+    <main className="pd pd-access-split">
+      <section className="pd-access-left" aria-label={signup ? "Sign up" : "Sign in"}>
+        <div className="pd-access-head">
+          <Brand />
+        </div>
+        <div className="pd-access-body">
           <Heading level={1}>
             {step === "verification"
               ? "Verify your sign-in"
               : signup
-                ? "Create an account"
+                ? "Create your account"
                 : "Sign in to Pynora"}
           </Heading>
-          <Notice>
-            Use fictional data only. This preview doesn’t create an account or send credentials.
-          </Notice>
-          <form className="pd-form" onSubmit={proceed} key={step}>
+          <p className="pd-muted">
+            {signup
+              ? "Set up a private knowledge workspace for your organisation."
+              : "Access your workspaces, knowledge sources, and API keys."}
+          </p>
+          <form className="pd-form" onSubmit={(e) => void proceed(e)} key={step}>
             {step === "verification" ? (
               <>
                 <Field
@@ -53,10 +90,11 @@ export default function AccessPreview({ mode }: { mode: "sign-in" | "sign-up" })
                   inputMode="numeric"
                   maxLength={6}
                   pattern="[0-9]{6}"
+                  placeholder="123456"
                   required
                 />
                 <p className="pd-muted">
-                  Preview code: <code>123456</code>
+                  Test code: <code>123456</code>
                 </p>
               </>
             ) : (
@@ -65,7 +103,7 @@ export default function AccessPreview({ mode }: { mode: "sign-in" | "sign-up" })
                   <Field
                     label="Organisation name"
                     name="organisation"
-                    placeholder="Lagos Trust Microfinance"
+                    placeholder="Acme Microfinance"
                     required
                   />
                 )}
@@ -73,14 +111,14 @@ export default function AccessPreview({ mode }: { mode: "sign-in" | "sign-up" })
                   label="Email address"
                   name="email"
                   type="email"
-                  placeholder="ada@lagostrust.example"
+                  placeholder="name@company.com"
                   required
                 />
                 <Field
-                  label="Demo password"
+                  label="Password"
                   name="password"
                   type="password"
-                  placeholder="Use a fictional password"
+                  placeholder="Enter your password"
                   minLength={8}
                   required
                 />
@@ -90,26 +128,28 @@ export default function AccessPreview({ mode }: { mode: "sign-in" | "sign-up" })
                     checked={mfa}
                     onChange={(event) => setMfa(event.target.checked)}
                   />{" "}
-                  Try the optional verification step
+                  Enable two-step verification
                 </label>
                 {signup && (
                   <label className="pd-checkbox">
                     <Input type="checkbox" required />
                     <span>
-                      I have reviewed the <Link href="/legal/terms/">draft terms</Link> and{" "}
-                      <Link href="/legal/privacy/">privacy notice</Link>.
+                      I agree to the <Link href="/legal/terms/">Terms of Service</Link> and{" "}
+                      <Link href="/legal/privacy/">Privacy Policy</Link>.
                     </span>
                   </label>
                 )}
               </>
             )}
             {error && <Notice tone="red">{error}</Notice>}
-            <Button type="submit">
-              {step === "verification"
-                ? "Verify demo code"
-                : signup
-                  ? "Preview account creation"
-                  : "Continue to preview"}
+            <Button type="submit" disabled={submitting}>
+              {submitting
+                ? "Authenticating..."
+                : step === "verification"
+                  ? "Verify code"
+                  : signup
+                    ? "Create account"
+                    : "Sign in"}
             </Button>
             {step === "verification" && (
               <Button
@@ -123,14 +163,51 @@ export default function AccessPreview({ mode }: { mode: "sign-in" | "sign-up" })
               </Button>
             )}
           </form>
-          <div className="pd-access-foot">
-            <Link href={signup ? "/sign-in/" : "/sign-up/"}>
-              {signup ? "Sign in instead" : "Preview sign-up"}
-            </Link>
-            <Link href="/workspace/">Skip to workspace</Link>
-          </div>
-        </Card>
-      </div>
+        </div>
+        <div className="pd-access-foot">
+          <Link href={signup ? "/sign-in/" : "/sign-up/"}>
+            {signup ? "Already have an account? Sign in" : "Create an account"}
+          </Link>
+          <Link href="/">Back to home</Link>
+        </div>
+      </section>
+
+      <aside className="pd-access-right" aria-hidden="true">
+        <div className="pd-collage-stage">
+          <article className="pd-col-item pd-col-photo">
+            <img src="/images/auth-analyst.jpg" alt="" />
+          </article>
+
+          <article className="pd-col-item pd-col-modular">
+            <div className="pd-collage-top">
+              <Chip tone="amber">Private Knowledge</Chip>
+              <span className="pd-mono">PII MASKED</span>
+            </div>
+            <b>Cited answers from your own documents.</b>
+            <p>
+              Upload PDFs, handbooks, and policies. Every response traces back to its exact source
+              page.
+            </p>
+          </article>
+
+          <article className="pd-col-item pd-col-telemetry">
+            <div className="pd-collage-top">
+              <span className="pd-mono">:: WORKSPACE API</span>
+              <span className="pd-mono">HTTP 200</span>
+            </div>
+            <svg viewBox="0 0 240 48" className="pd-collage-wave">
+              <path
+                d="M0 36 L36 26 L72 31 L108 14 L144 24 L180 10 L216 20 L240 15"
+                fill="none"
+                stroke="var(--color-amber)"
+                strokeWidth="1.75"
+              />
+              <circle cx="108" cy="14" r="3.5" fill="var(--color-coral)" />
+              <circle cx="180" cy="10" r="3.5" fill="var(--color-ink)" />
+            </svg>
+          </article>
+        </div>
+      </aside>
     </main>
   );
 }

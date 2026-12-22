@@ -2,11 +2,11 @@ import asyncio
 import hashlib
 import json
 import secrets
-import sqlite3
 import uuid
+from typing import Any
 from fastapi import APIRouter, HTTPException, status
 
-from app.db.database import get_db, log_activity
+from app.db.database import DBConnection, get_db, log_activity
 from app.schemas.workspace import (
     ApiKeyCreate,
     ApiKeyCreated,
@@ -29,7 +29,7 @@ from app.services.retrieval import retrieve_citations
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
 
-def _build_workspace_detail(conn: sqlite3.Connection, row: sqlite3.Row) -> WorkspaceDetail:
+def _build_workspace_detail(conn: DBConnection, row: Any) -> WorkspaceDetail:
     wid = row["id"]
     sources_rows = conn.execute(
         "SELECT id, name, type, size_mb, status, reason, pii_tokens FROM sources WHERE workspace_id = ? ORDER BY created_at DESC",
