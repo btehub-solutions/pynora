@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { Button, Field } from "../components/ui";
+import { API_ORIGIN } from "../lib/api";
 import { question, usePreview } from "./preview";
 import { Card, Chip, Code, Heading, Notice, PageIntro } from "./ui";
 
@@ -18,17 +19,22 @@ const errorCodes = [
 ] as const;
 const workspacePath = "/api/v1/workspaces";
 
-function codeExample(endpoint: "chat" | "search", language: (typeof languages)[number]) {
+function codeExample(
+  endpoint: "chat" | "search",
+  language: (typeof languages)[number],
+  workspaceId: string,
+) {
   const body =
     endpoint === "chat"
       ? { question }
       : { query: question, limit: 5 };
   const json = JSON.stringify(body);
+  const url = `${API_ORIGIN}${workspacePath}/${workspaceId}/${endpoint}`;
   if (language === "JavaScript")
-    return `// Server-side JavaScript\nconst origin = process.env.PYNORA_API_ORIGIN;\nconst workspaceId = process.env.PYNORA_WORKSPACE_ID;\nconst response = await fetch(\n  \`\${origin}${workspacePath}/\${workspaceId}/${endpoint}\`,\n  {\n    method: "POST",\n    headers: {\n      "x-api-key": process.env.PYNORA_API_KEY,\n      "Content-Type": "application/json",\n    },\n    body: JSON.stringify(${json}),\n  },\n);\nif (!response.ok) throw new Error(\`Pynora: \${response.status}\`);\nconsole.log(await response.json());`;
+    return `// Server-side JavaScript\nconst response = await fetch("${url}", {\n  method: "POST",\n  headers: {\n    "x-api-key": process.env.PYNORA_API_KEY,\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify(${json}),\n});\nif (!response.ok) throw new Error(\`Pynora: \${response.status}\`);\nconsole.log(await response.json());`;
   if (language === "Python")
-    return `import json\nimport os\nimport requests\n\norigin = os.environ["PYNORA_API_ORIGIN"]\nworkspace_id = os.environ["PYNORA_WORKSPACE_ID"]\nresponse = requests.post(\n    f"{origin}${workspacePath}/{workspace_id}/${endpoint}",\n    headers={"x-api-key": os.environ["PYNORA_API_KEY"]},\n    json=json.loads('${json}'),\n    timeout=15,\n)\nresponse.raise_for_status()\nprint(response.json())`;
-  return `curl --fail-with-body -X POST \\\n  "$PYNORA_API_ORIGIN${workspacePath}/$PYNORA_WORKSPACE_ID/${endpoint}" \\\n  -H "x-api-key: $PYNORA_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  --data '${json}'`;
+    return `import json\nimport os\nimport requests\n\nresponse = requests.post(\n    "${url}",\n    headers={"x-api-key": os.environ["PYNORA_API_KEY"]},\n    json=json.loads('${json}'),\n    timeout=15,\n)\nresponse.raise_for_status()\nprint(response.json())`;
+  return `curl --fail-with-body -X POST \\\n  "${url}" \\\n  -H "x-api-key: $PYNORA_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  --data '${json}'`;
 }
 
 export default function Api() {
@@ -41,7 +47,7 @@ export default function Api() {
   const [feedback, setFeedback] = useState("");
   const [shownKey, setShownKey] = useState("");
   const reveal = useRef<HTMLDialogElement>(null);
-  const snippet = codeExample(endpoint, language);
+  const snippet = codeExample(endpoint, language, workspace.id);
 
   async function makeKey(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -176,7 +182,7 @@ export default function Api() {
         <div className="pd-card-heading">
           <div>
             <Heading>Workspace keys</Heading>
-            <p>Keep actual workspace keys on your server. Preview keys cannot authenticate.</p>
+            <p>Keep workspace keys on your server. Only PYNORA_API_KEY is needed in your app.</p>
           </div>
           <Chip tone="violet">{workspace.keys.length} keys</Chip>
         </div>
