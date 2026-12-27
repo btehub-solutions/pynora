@@ -2,6 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import {
+  ChartBarBigSharp,
+  ChartLineSharp,
+  Fire,
+  Image2PlusSharp,
+  LayoutSharp,
+  MessageTextSharp,
+  SlidersHorizontal,
+  UserSharp,
+} from "pixelarticons/react";
 import LandingFooter from "../../landing/LandingFooter";
 import LandingHeader from "../../landing/LandingHeader";
 import PynoraMark from "../../landing/PynoraMark";
@@ -21,26 +31,17 @@ function formatPrice(value: number, currency: Currency) {
 }
 
 function FeatureIcon({ kind }: { kind: number }) {
-  const paths = [
-    "M3 14 9 8l4 4 4-6M13 6h4v4",
-    "M3 4h14v10H8l-4 3v-3H3z",
-    "M3 16V9m5 7V5m5 11v-7",
-    "M10 3v14M3 10h14M5 5l10 10M15 5 5 15",
-    "M3 3h14v14H3zm0 5h14M8 8v9",
-    "M3 4h14v12H3zm3 8 3-3 3 3 2-2 3 3",
-    "M10 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 7a6 6 0 0 1 12 0",
+  const icons = [
+    ChartLineSharp,
+    MessageTextSharp,
+    ChartBarBigSharp,
+    SlidersHorizontal,
+    LayoutSharp,
+    Image2PlusSharp,
+    UserSharp,
   ];
-  return (
-    <svg className="pr-feat-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path
-        d={paths[kind % paths.length]}
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  const PixelIcon = icons[kind % icons.length];
+  return <PixelIcon className="pr-feat-icon" shapeRendering="crispEdges" aria-hidden="true" />;
 }
 
 const tiers = [
@@ -162,9 +163,7 @@ export default function PricingClient() {
               {"popular" in tier && tier.popular && (
                 <div className="pr-popular-bar">
                   <span>Popular</span>
-                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <path d="M8.5 1.5c.3 2.1-.6 3.5-1.8 4.6C5.6 7.1 5 8.2 5 9.6a3 3 0 0 0 6 0c0-1.6-.9-2.8-1.8-3.8.2 1-.3 1.8-1 2.2.4-1.6.7-3.8.3-6.5Z" />
-                  </svg>
+                  <Fire shapeRendering="crispEdges" aria-hidden="true" />
                 </div>
               )}
               <div className="pr-card">

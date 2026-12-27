@@ -12,6 +12,7 @@ console.log("Building for Vercel:", isVercel);
 
 const config: NextConfig = {
   ...(isVercel ? {} : { output: "export", distDir: "dist" }),
+  transpilePackages: ["shiki"],
   trailingSlash: true,
   devIndicators: false,
   productionBrowserSourceMaps: process.env.FIGMA_PREVIEW_BUILD === "1",

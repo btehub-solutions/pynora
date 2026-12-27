@@ -96,3 +96,33 @@ def verify_api_key(x_api_key: str | None = Header(default=None)) -> str:
             detail="Invalid or missing x-api-key header.",
         )
     return x_api_key
+
+
+def require_workspace_access(
+    workspace_id: str,
+    x_api_key: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
+) -> str:
+    """Authorize workspace query endpoints via workspace-scoped x-api-key or user session."""
+    if x_api_key:
+        key_hash = hashlib.sha256(x_api_key.strip().encode("utf-8")).hexdigest()
+        with get_db() as conn:
+            row = conn.execute(
+                "SELECT id FROM api_keys WHERE workspace_id = ? AND key_hash = ?",
+                (workspace_id, key_hash),
+            ).fetchone()
+        if not row:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or revoked x-api-key for this workspace.",
+            )
+        return "api_key"
+
+    if authorization and authorization.startswith("Bearer "):
+        get_current_user(authorization)
+        return "session"
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Missing authentication. Provide an x-api-key header or Bearer session token.",
+    )

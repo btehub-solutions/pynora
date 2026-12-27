@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CreditCardSharp } from "pixelarticons/react";
 import { createElement, useEffect, useRef, useState } from "react";
 import type { AnchorHTMLAttributes } from "react";
 import { Button } from "../components/ui";
@@ -154,17 +155,7 @@ export default function LandingHeader({ homeAnchor = false }: { homeAnchor?: boo
                   }}
                 >
                   <span className="pynora-menu-icon pynora-menu-icon-pricing" aria-hidden="true">
-                    <svg viewBox="0 0 20 20" fill="none">
-                      <rect
-                        x="2"
-                        y="4"
-                        width="16"
-                        height="12"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                      />
-                      <path d="M2 8.5h16M5.5 12.5h4" stroke="currentColor" strokeWidth="1.6" />
-                    </svg>
+                    <CreditCardSharp shapeRendering="crispEdges" />
                   </span>
                   <span>Pricing</span>
                 </Link>

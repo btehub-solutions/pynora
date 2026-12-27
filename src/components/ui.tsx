@@ -1,15 +1,12 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { ArrowRight } from "pixelarticons/react";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost";
 };
 
 export function ArrowIcon() {
-  return (
-    <svg className="arrow-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none">
-      <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" />
-    </svg>
-  );
+  return <ArrowRight className="arrow-icon" shapeRendering="crispEdges" aria-hidden="true" />;
 }
 
 export function Button({ children, className = "", variant = "primary", ...props }: ButtonProps) {

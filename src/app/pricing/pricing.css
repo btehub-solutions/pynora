@@ -34,6 +34,7 @@
   display: inline-flex;
   padding: 0.25rem;
   border: 1px solid var(--color-border);
+  border-radius: var(--pynora-control-radius);
   background: var(--color-stage);
 }
 
@@ -41,6 +42,7 @@
   min-height: 2.75rem;
   padding: 0.45rem 0.9rem;
   border: 0;
+  border-radius: calc(var(--pynora-control-radius) - 2px);
   background: transparent;
   color: var(--color-muted);
   font-family: var(--pynora-body);
@@ -120,6 +122,7 @@
   height: 2rem;
   flex: none;
   place-items: center;
+  border-radius: var(--pynora-control-radius);
 }
 
 .pr-badge .pynora-mark {
@@ -310,6 +313,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 1rem;
+  border-radius: var(--pynora-control-radius);
   background: var(--color-ink);
   color: var(--color-canvas);
   font-size: 0.875rem;
@@ -364,6 +368,7 @@
   gap: 0.65rem;
   padding: 0 0.85rem;
   border: 1px solid var(--color-border);
+  border-radius: var(--pynora-control-radius);
   background: var(--color-stage);
   color: var(--color-ink);
   font-size: 0.82rem;

@@ -1,9 +1,9 @@
 .pd {
   --pd-bg: var(--color-canvas);
-  --pd-card: var(--color-canvas);
+  --pd-card: var(--color-stage);
   --pd-layer: var(--color-stage);
-  --pd-line: var(--color-border);
-  --pd-border: var(--color-border-strong);
+  --pd-line: rgba(255, 255, 255, 0.08);
+  --pd-border: rgba(255, 255, 255, 0.13);
   --pd-text: var(--color-ink);
   --pd-muted: var(--color-muted);
   --pd-accent: var(--color-amber);
@@ -12,8 +12,8 @@
   --pd-green: var(--pynora-positive);
   --pd-amber: var(--color-focus);
   --pd-red: var(--pynora-error);
-  --pd-radius: var(--pynora-panel-radius);
-  --radius-control: var(--pynora-panel-radius);
+  --pd-radius: 0.75rem;
+  --radius-control: 0.5rem;
   --pd-heading: var(--pynora-body);
   --pd-mono: var(--pynora-mono);
   min-height: 100dvh;
@@ -48,21 +48,24 @@
 .pd .pd-h3 {
   max-width: none;
   font-family: var(--pd-heading);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 .pd .pd-h1 {
-  font-size: clamp(2.15rem, 4.5vw, 3.1rem);
+  font-size: clamp(2rem, 4vw, 2.85rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 .pd .pd-h2 {
-  font-size: clamp(1.25rem, 2.1vw, 1.55rem);
+  font-size: clamp(1.1rem, 1.5vw, 1.25rem);
 }
 
 .pd .pd-h3 {
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 
 .pd .pd-mono,
@@ -621,12 +624,20 @@
   --notice-tone: var(--pd-green);
 }
 
+:root[data-theme="light"] .pd {
+  --pd-card: var(--color-canvas);
+  --pd-line: var(--color-border);
+  --pd-border: var(--color-border-strong);
+}
+
 .pd-overview-feature {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   min-height: clamp(15rem, 24vw, 22rem);
+  overflow: hidden;
   border: 1px solid var(--pd-line);
-  background: var(--pd-bg);
+  border-radius: var(--pd-radius);
+  background: var(--pd-card);
 }
 
 .pd-overview-content {
@@ -690,6 +701,7 @@
   aspect-ratio: 1;
   place-items: center;
   border: 1px solid var(--pd-border);
+  border-radius: var(--radius-control);
   background: var(--pd-bg);
   box-shadow: 8px 8px 0 var(--pd-line);
 }
@@ -720,18 +732,7 @@
 .pd-overview-metrics,
 .pd-overview-pair {
   align-items: stretch;
-  gap: 1px;
-  border: 1px solid var(--pd-line);
-  background: var(--pd-line);
-}
-
-.pd-overview-metrics>.pd-card,
-.pd-overview-pair>.pd-card {
-  border: 0;
-}
-
-.pd-overview-metrics>.pd-card {
-  background: var(--pd-card);
+  gap: 16px;
 }
 
 .pd-metric {
@@ -938,7 +939,7 @@
   border: 1px solid var(--pd-border);
   border-radius: var(--radius-control);
   padding: 8px 12px;
-  background: var(--pd-bg);
+  background: color-mix(in srgb, var(--pd-bg) 55%, var(--pd-card));
   color: var(--pd-text);
   font-family: inherit;
   font-size: 0.9rem;

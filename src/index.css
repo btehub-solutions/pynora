@@ -291,9 +291,7 @@ h1 {
   width: 1rem;
   height: 1rem;
   flex: none;
-  stroke: currentColor;
-  stroke-linecap: square;
-  stroke-width: 1.5;
+  fill: currentColor;
 }
 
 .hero-art {

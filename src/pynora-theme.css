@@ -21,6 +21,8 @@
   --pynora-body: "Inter", var(--font-sans);
   --pynora-mono: "JetBrains Mono", monospace;
   --pynora-panel-radius: 0;
+  --pynora-control-radius: 0.375rem;
+  --pynora-card-radius: 0.5rem;
   --pynora-action-fill: var(--color-ink);
   --pynora-action-ink: var(--color-stage);
   --pynora-positive: color-mix(in srgb, var(--color-green) 61%, var(--color-ink));

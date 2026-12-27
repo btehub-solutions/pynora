@@ -2,46 +2,57 @@
 
 import Link from "next/link";
 import { createElement, useEffect, useRef, useState } from "react";
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { InputHTMLAttributes, ReactNode, SVGProps } from "react";
+import {
+  ArrowRight,
+  ChartBarBigSharp,
+  CheckboxOnSharp,
+  Clock,
+  Close,
+  Code as CodeIcon,
+  FilesSharp,
+  FolderSharp,
+  Grid2x22Sharp,
+  InfoBoxSharp,
+  Key,
+  MessageTextSharp,
+  MoreHorizontalSharp,
+  Plus,
+  Send,
+  ShieldSharp,
+  SlidersHorizontal,
+  UploadSharp,
+  UsersSharp,
+} from "pixelarticons/react";
 import { codeToHtml } from "shiki";
 import { Button } from "../components/ui";
 import PynoraMark from "../landing/PynoraMark";
 
 const icons = {
-  grid: "M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z",
-  files: "M6 2h8l4 4v15H6zm7 0v5h5M9 12h6m-6 4h6",
-  sliders: "M4 7h16M4 17h16M9 4v6m6 4v6",
-  chat: "M3 4h18v13H11l-5 4v-4H3zm4 5h10m-10 4h7",
-  check: "M3 3h18v18H3zm4 9 3 3 7-7",
-  code: "m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16",
-  chart: "M3 20h18M6 16v-4m6 4V8m6 8V4",
-  users:
-    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-5-7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm2-4a4 4 0 0 1 0 8",
-  shield: "M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6zm-4 10 3 3 5-6",
-  folder: "M3 6h7l2 2h9v12H3Z",
-  arrow: "M4 12h15m-6-6 6 6-6 6",
-  upload: "M12 16V3M7 8l5-5 5 5M4 15v6h16v-6",
-  more: "M5 12h1m5 0h1m5 0h1",
-  close: "m6 6 12 12M6 18 18 6",
-  plus: "M12 5v14M5 12h14",
-  key: "M15 9a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-2 4 8 8m-3-3 2-2",
-  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-5v5l3 2",
-  send: "m3 3 18 9-18 9 3-9Zm3 9h15",
-  info: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v6m0-10v1",
-} as const;
+  grid: Grid2x22Sharp,
+  files: FilesSharp,
+  sliders: SlidersHorizontal,
+  chat: MessageTextSharp,
+  check: CheckboxOnSharp,
+  code: CodeIcon,
+  chart: ChartBarBigSharp,
+  users: UsersSharp,
+  shield: ShieldSharp,
+  folder: FolderSharp,
+  arrow: ArrowRight,
+  upload: UploadSharp,
+  more: MoreHorizontalSharp,
+  close: Close,
+  plus: Plus,
+  key: Key,
+  clock: Clock,
+  send: Send,
+  info: InfoBoxSharp,
+} as const satisfies Record<string, (props: SVGProps<SVGSVGElement>) => ReactNode>;
 
 export function Icon({ name }: { name: keyof typeof icons }) {
-  return (
-    <svg className="pd-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d={icons[name]}
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  const PixelIcon = icons[name];
+  return <PixelIcon className="pd-icon" shapeRendering="crispEdges" aria-hidden="true" />;
 }
 
 export function Brand() {

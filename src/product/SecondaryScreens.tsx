@@ -120,8 +120,8 @@ function Assistant() {
             <ul className="pd-rows pd-activity">
               {workspace.activity
                 .filter((item) => item.startsWith("Assistant settings saved"))
-                .map((item) => (
-                  <li key={item}>{item}</li>
+                .map((item, index) => (
+                  <li key={`${index}-${item}`}>{item}</li>
                 ))}
               <li>Version 1 · Initial settings</li>
             </ul>

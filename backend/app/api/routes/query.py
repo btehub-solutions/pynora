@@ -1,8 +1,9 @@
 import json
 import re
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
+from app.core.security import require_workspace_access
 from app.db.database import get_db, log_activity
 from app.schemas.workspace import ChatRequest, ChatResponse, SearchRequest, SearchResponse
 from app.services.openrouter import generate_chat_completion, stream_chat_completion
@@ -61,7 +62,7 @@ def _prepare_chat_prompt(workspace_id: str, question: str):
     return messages, citations, supported
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post("/chat", response_model=ChatResponse, dependencies=[Depends(require_workspace_access)])
 async def chat_workspace(workspace_id: str, payload: ChatRequest) -> ChatResponse:
     messages, citations, supported = _prepare_chat_prompt(workspace_id, payload.question)
     raw_answer, model_used = await generate_chat_completion(messages=messages)
@@ -83,7 +84,7 @@ async def chat_workspace(workspace_id: str, payload: ChatRequest) -> ChatRespons
     )
 
 
-@router.post("/chat/stream")
+@router.post("/chat/stream", dependencies=[Depends(require_workspace_access)])
 async def chat_workspace_stream(workspace_id: str, payload: ChatRequest) -> StreamingResponse:
     messages, citations, supported = _prepare_chat_prompt(workspace_id, payload.question)
 
@@ -115,7 +116,7 @@ async def chat_workspace_stream(workspace_id: str, payload: ChatRequest) -> Stre
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
-@router.post("/search", response_model=SearchResponse)
+@router.post("/search", response_model=SearchResponse, dependencies=[Depends(require_workspace_access)])
 def search_workspace(workspace_id: str, payload: SearchRequest) -> SearchResponse:
     with get_db() as conn:
         ws = conn.execute("SELECT id FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
