@@ -21,9 +21,9 @@ class Settings(BaseSettings):
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_models: list[str] = [
-        "openrouter/free",
         "nvidia/nemotron-3.5-lightning:free",
         "google/gemma-4-26b-a4b-it:free",
+        "openrouter/free",
         "nvidia/nemotron-3-ultra-550b-a55b:free",
     ]
     openrouter_site_url: str = "http://localhost:3000"

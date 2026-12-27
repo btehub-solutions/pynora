@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "../components/ui";
+import { API_V1_BASE } from "../lib/api";
+import { getAuthToken } from "../lib/auth";
 import { config, usePreview, type Citation } from "./preview";
 import { ActionLink, Card, Chip, Disclosure, Heading, Icon, Input, Notice, PageIntro } from "./ui";
 
@@ -17,20 +19,21 @@ type Message = {
 };
 
 export default function Playground() {
-  const { workspace, sendChat } = usePreview();
+  const { workspace, refresh } = usePreview();
   const [messages, setMessages] = useState<Message[]>([]);
   const [prompt, setPrompt] = useState("");
   const [pending, setPending] = useState("");
+  const [streamingText, setStreamingText] = useState("");
   const [error, setError] = useState("");
   const stream = useRef<HTMLDivElement>(null);
   const paused = workspace.status === "Paused";
   const full = workspace.queries >= config.queries;
 
   useEffect(() => {
-    if (stream.current && (pending || messages.length > 0)) {
+    if (stream.current && (pending || streamingText || messages.length > 0)) {
       stream.current.scrollTop = stream.current.scrollHeight;
     }
-  }, [pending, messages.length]);
+  }, [pending, streamingText, messages.length]);
 
   async function send(text: string) {
     const value = text.trim();
@@ -38,23 +41,77 @@ export default function Playground() {
     setError("");
     setPrompt("");
     setPending(value);
+    setStreamingText("");
+
     try {
-      const res = await sendChat(value);
+      const token = getAuthToken();
+      const res = await fetch(`${API_V1_BASE}/workspaces/${workspace.id}/chat/stream`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ question: value }),
+      });
+      if (!res.ok || !res.body) {
+        throw new Error(`Request failed (${res.status})`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let supported = false;
+      let citations: Citation[] = [];
+      let modelUsed: string | null = null;
+      let finalAnswer = "";
+
+      while (true) {
+        const { done, value: chunk } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(chunk, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+
+        for (const rawEvent of events) {
+          if (!rawEvent.startsWith("data: ")) continue;
+          const evt = JSON.parse(rawEvent.slice(6)) as {
+            type: string;
+            supported?: boolean;
+            citations?: Citation[];
+            text?: string;
+            answer?: string;
+            model?: string;
+          };
+          if (evt.type === "meta") {
+            supported = Boolean(evt.supported);
+            citations = evt.citations ?? [];
+          } else if (evt.type === "delta" && evt.text) {
+            setStreamingText((prev) => prev + evt.text);
+            if (evt.model) modelUsed = evt.model;
+          } else if (evt.type === "done") {
+            finalAnswer = evt.answer ?? "";
+            if (evt.model) modelUsed = evt.model;
+          }
+        }
+      }
+
       setMessages((items) => [
         ...items,
         {
           id: crypto.randomUUID(),
           prompt: value,
-          supported: res.supported,
-          reply: res.answer,
-          model: res.model,
-          citations: res.citations,
+          supported,
+          reply: finalAnswer || streamingText,
+          model: modelUsed,
+          citations,
         },
       ]);
+      void refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to reach backend.");
     } finally {
       setPending("");
+      setStreamingText("");
     }
   }
 
@@ -192,7 +249,13 @@ export default function Playground() {
             {pending && (
               <div className="pd-message-pair">
                 <p className="pd-prompt">{pending}</p>
-                <p className="pd-reply pd-loading">Querying OpenRouter…</p>
+                {streamingText ? (
+                  <div className="pd-reply">
+                    <p className="pd-reply-paragraph">{streamingText}</p>
+                  </div>
+                ) : (
+                  <p className="pd-reply pd-loading">Connecting to OpenRouter…</p>
+                )}
               </div>
             )}
           </div>
