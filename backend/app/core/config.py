@@ -22,13 +22,13 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_models: list[str] = [
         "nvidia/nemotron-3.5-lightning:free",
-        "google/gemma-4-26b-a4b-it:free",
+        "liquid/lfm-3-1.7b:free",
         "openrouter/free",
-        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "google/gemma-4-26b-a4b-it:free",
     ]
     openrouter_site_url: str = "http://localhost:3000"
     openrouter_app_name: str = "Pynora"
-    openrouter_timeout_seconds: float = 18.0
+    openrouter_timeout_seconds: float = 12.0
 
     @field_validator("cors_origins", mode="after")
     @classmethod

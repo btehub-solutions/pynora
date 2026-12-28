@@ -1,5 +1,5 @@
 {
-  "title": "Pynora — Private AI Knowledge Workspaces & Grounded RAG API",
+  "title": "Pynora · Private AI Knowledge Workspaces",
   "description": "Upload private documents, enforce PII masking, evaluate answer quality, and deploy cited AI knowledge assistants via a fast workspace-scoped REST & SSE API.",
   "robots": {
     "index": true
