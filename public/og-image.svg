@@ -1,0 +1,27 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#080809" />
+  <g opacity="0.14" stroke="#494642" stroke-width="1">
+    <path d="M0 105H1200M0 210H1200M0 315H1200M0 420H1200M0 525H1200" />
+    <path d="M150 0V630M300 0V630M450 0V630M600 0V630M750 0V630M900 0V630M1050 0V630" />
+  </g>
+  <rect x="72" y="72" width="1056" height="486" rx="16" fill="#101013" stroke="#28282b" stroke-width="2" />
+  <g transform="translate(128, 128) scale(2.2)">
+    <path fill="#f59e0b" d="M2 3h20l8 8v11H12v7H2zm10 8v4h10v-2l-2-2z" fill-rule="evenodd" />
+    <path fill="#fb923c" d="M2 17h28v5H12v7H2Z" />
+    <path fill="#ef4444" d="M2 24h10v5H2Z" />
+  </g>
+  <text x="214" y="176" fill="#f8f8f2" font-family="Inter, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.02em">Pynora</text>
+  <rect x="920" y="132" width="152" height="40" rx="8" fill="#18181b" stroke="#28282b" />
+  <text x="996" y="158" text-anchor="middle" fill="#ffad00" font-family="monospace" font-size="16" font-weight="600">GROUNDED RAG</text>
+  <text x="128" y="290" fill="#f8f8f2" font-family="Inter, Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-0.03em">Private AI knowledge</text>
+  <text x="128" y="356" fill="#f8f8f2" font-family="Inter, Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-0.03em">with cited answers.</text>
+  <text x="128" y="424" fill="#b9b7af" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="400">Upload documents, mask PII, run quality evaluations, and connect via REST &amp; SSE API.</text>
+  <g transform="translate(128, 468)">
+    <rect width="196" height="44" rx="8" fill="#18181b" stroke="#28282b" />
+    <text x="98" y="28" text-anchor="middle" fill="#f8f8f2" font-family="monospace" font-size="16">x-api-key auth</text>
+    <rect x="214" width="210" height="44" rx="8" fill="#18181b" stroke="#28282b" />
+    <text x="319" y="28" text-anchor="middle" fill="#f8f8f2" font-family="monospace" font-size="16">Page-level citations</text>
+    <rect x="442" width="204" height="44" rx="8" fill="#18181b" stroke="#28282b" />
+    <text x="544" y="28" text-anchor="middle" fill="#f8f8f2" font-family="monospace" font-size="16">PII Mask &amp; Eval</text>
+  </g>
+</svg>

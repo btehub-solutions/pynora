@@ -124,7 +124,9 @@ export default function Api() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<{ status: number; body: object }>();
   const [feedback, setFeedback] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [shownKey, setShownKey] = useState("");
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reveal = useRef<HTMLDialogElement>(null);
   const snippet = codeExample(endpoint, language, workspace.id);
   const envSnippet = `PYNORA_API_ORIGIN=${API_ORIGIN}\nPYNORA_WORKSPACE_ID=${workspace.id}\nPYNORA_API_KEY=pn_live_your_key_here`;
@@ -146,11 +148,37 @@ export default function Api() {
     }
   }
 
-  async function copy(text: string, success: string) {
+  async function copy(text: string, success: string, id: string) {
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(text);
-      setFeedback(success);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
     } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const el = document.createElement("textarea");
+        el.value = text;
+        el.setAttribute("readonly", "");
+        el.style.position = "fixed";
+        el.style.opacity = "0";
+        document.body.appendChild(el);
+        el.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(el);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setFeedback(success);
+      setCopiedId(id);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopiedId(null), 2000);
+    } else {
       setFeedback("Copy isn’t available here. Select the text and copy it manually.");
     }
   }
@@ -223,9 +251,9 @@ export default function Api() {
             <Button
               className="pd-space-top"
               variant="ghost"
-              onClick={() => copy(API_ORIGIN, "Base URL copied.")}
+              onClick={() => void copy(API_ORIGIN, "Base URL copied.", "baseUrl")}
             >
-              Copy Base URL
+              {copiedId === "baseUrl" ? "Copied!" : "Copy Base URL"}
             </Button>
           </div>
           <div>
@@ -234,9 +262,9 @@ export default function Api() {
             <Button
               className="pd-space-top"
               variant="ghost"
-              onClick={() => copy(workspace.id, "Workspace ID copied.")}
+              onClick={() => void copy(workspace.id, "Workspace ID copied.", "workspaceId")}
             >
-              Copy Workspace ID
+              {copiedId === "workspaceId" ? "Copied!" : "Copy Workspace ID"}
             </Button>
           </div>
         </div>
@@ -244,9 +272,9 @@ export default function Api() {
         <Button
           className="pd-space-top"
           variant="secondary"
-          onClick={() => copy(envSnippet, ".env template copied.")}
+          onClick={() => void copy(envSnippet, ".env template copied.", "env")}
         >
-          Copy .env template
+          {copiedId === "env" ? "Copied!" : "Copy .env template"}
         </Button>
       </Card>
       <div className="pd-grid pd-api-grid">
@@ -295,9 +323,9 @@ export default function Api() {
           <Button
             className="pd-space-top"
             variant="secondary"
-            onClick={() => copy(snippet, "Example copied.")}
+            onClick={() => void copy(snippet, "Example copied.", "example")}
           >
-            Copy example
+            {copiedId === "example" ? "Copied!" : "Copy example"}
           </Button>
         </Card>
         <Card>
@@ -419,7 +447,9 @@ export default function Api() {
         <Notice tone="amber">Shown once. Store this key securely on your server.</Notice>
         <Code label="API key">{shownKey}</Code>
         <div className="pd-actions">
-          <Button onClick={() => copy(shownKey, "API key copied.")}>Copy key</Button>
+          <Button onClick={() => void copy(shownKey, "API key copied.", "key")}>
+            {copiedId === "key" ? "Copied!" : "Copy key"}
+          </Button>
           <Button variant="secondary" onClick={() => reveal.current?.close()}>
             Done
           </Button>

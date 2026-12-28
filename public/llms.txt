@@ -1,0 +1,26 @@
+# Pynora
+
+> Private AI knowledge workspaces with grounded citations, PII masking, automated evaluations, and a workspace-scoped REST & SSE API.
+
+## Overview
+Pynora enables teams and developers to upload internal documents (PDF, TXT, MD, CSV), review and mask personally identifiable information (PII), evaluate answer accuracy against test cases, and query their private knowledge base through an interactive Playground or server-side API.
+
+## Key Capabilities
+- **Knowledge Ingestion & Retrieval**: Extracts text with page-level citations and retrieves ranked excerpts via `/search`.
+- **PII Protection**: Configurable Mask, Block, or Allow policies before indexing and retrieval.
+- **Grounded Chat & Streaming**: Answers strictly from workspace sources with citations over REST (`POST /api/v1/workspaces/{workspace_id}/chat`) and Server-Sent Events (`POST /api/v1/workspaces/{workspace_id}/chat/stream`).
+- **Evaluation Harness**: Generates test cases from uploaded sources and grades answer accuracy before taking a workspace Live.
+- **Workspace-Scoped API Keys**: SHA-256 hashed `pn_live_...` keys passed via the `x-api-key` header, with per-workspace quota and rate-limit enforcement.
+
+## Public Pages
+- Home: https://pynoraai.vercel.app/
+- Pricing: https://pynoraai.vercel.app/pricing/
+- Pilot Workspace: https://pynoraai.vercel.app/pilot/
+- Contact: https://pynoraai.vercel.app/contact/
+- Privacy & Processing: https://pynoraai.vercel.app/legal/privacy/
+- Terms of Service: https://pynoraai.vercel.app/legal/terms/
+
+## API Endpoints
+- `POST /api/v1/workspaces/{workspace_id}/chat` — Grounded plain-text answer + citations.
+- `POST /api/v1/workspaces/{workspace_id}/chat/stream` — Streaming SSE response (`meta`, `delta`, `done`).
+- `POST /api/v1/workspaces/{workspace_id}/search` — Ranked source excerpts without LLM generation.

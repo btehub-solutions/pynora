@@ -1,5 +1,7 @@
 import json
 import re
+import time
+from collections import defaultdict, deque
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
@@ -10,6 +12,43 @@ from app.services.openrouter import generate_chat_completion, stream_chat_comple
 from app.services.retrieval import retrieve_citations
 
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["query"])
+
+WORKSPACE_QUERY_QUOTA = 1000
+RATE_LIMIT_REQUESTS = 60
+RATE_LIMIT_WINDOW_SECONDS = 60
+_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _enforce_workspace_limits(ws, workspace_id: str, auth_mode: str) -> None:
+    """Enforce workspace lifecycle status, query quota, and per-minute rate limit."""
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    if ws["status"] == "Paused":
+        raise HTTPException(status_code=423, detail="Workspace is paused.")
+    if auth_mode == "api_key" and ws["status"] != "Live":
+        raise HTTPException(
+            status_code=403,
+            detail="Workspace is in Draft mode. Set workspace status to Live to accept external API key requests.",
+        )
+    if ws["queries_used"] >= WORKSPACE_QUERY_QUOTA:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Workspace query quota reached ({WORKSPACE_QUERY_QUOTA} queries).",
+            headers={"Retry-After": "3600"},
+        )
+
+    now = time.monotonic()
+    bucket = _rate_buckets[workspace_id]
+    while bucket and now - bucket[0] >= RATE_LIMIT_WINDOW_SECONDS:
+        bucket.popleft()
+    if len(bucket) >= RATE_LIMIT_REQUESTS:
+        retry_after = max(1, int(RATE_LIMIT_WINDOW_SECONDS - (now - bucket[0])))
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded. Please retry shortly.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    bucket.append(now)
 
 
 def _format_plain_text(text: str) -> str:
@@ -23,13 +62,10 @@ def _format_plain_text(text: str) -> str:
     return text.strip()
 
 
-def _prepare_chat_prompt(workspace_id: str, question: str):
+def _prepare_chat_prompt(workspace_id: str, question: str, auth_mode: str):
     with get_db() as conn:
         ws = conn.execute("SELECT * FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
-        if not ws:
-            raise HTTPException(status_code=404, detail="Workspace not found.")
-        if ws["status"] == "Paused":
-            raise HTTPException(status_code=423, detail="Workspace is paused.")
+        _enforce_workspace_limits(ws, workspace_id, auth_mode)
         citations = retrieve_citations(conn, workspace_id, question, limit=4)
 
     if citations:
@@ -62,9 +98,13 @@ def _prepare_chat_prompt(workspace_id: str, question: str):
     return messages, citations, supported
 
 
-@router.post("/chat", response_model=ChatResponse, dependencies=[Depends(require_workspace_access)])
-async def chat_workspace(workspace_id: str, payload: ChatRequest) -> ChatResponse:
-    messages, citations, supported = _prepare_chat_prompt(workspace_id, payload.question)
+@router.post("/chat", response_model=ChatResponse)
+async def chat_workspace(
+    workspace_id: str,
+    payload: ChatRequest,
+    auth_mode: str = Depends(require_workspace_access),
+) -> ChatResponse:
+    messages, citations, supported = _prepare_chat_prompt(workspace_id, payload.question, auth_mode)
     raw_answer, model_used = await generate_chat_completion(messages=messages)
     answer = _format_plain_text(raw_answer)
 
@@ -84,9 +124,13 @@ async def chat_workspace(workspace_id: str, payload: ChatRequest) -> ChatRespons
     )
 
 
-@router.post("/chat/stream", dependencies=[Depends(require_workspace_access)])
-async def chat_workspace_stream(workspace_id: str, payload: ChatRequest) -> StreamingResponse:
-    messages, citations, supported = _prepare_chat_prompt(workspace_id, payload.question)
+@router.post("/chat/stream")
+async def chat_workspace_stream(
+    workspace_id: str,
+    payload: ChatRequest,
+    auth_mode: str = Depends(require_workspace_access),
+) -> StreamingResponse:
+    messages, citations, supported = _prepare_chat_prompt(workspace_id, payload.question, auth_mode)
 
     async def event_stream():
         meta = {
@@ -116,11 +160,14 @@ async def chat_workspace_stream(workspace_id: str, payload: ChatRequest) -> Stre
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
-@router.post("/search", response_model=SearchResponse, dependencies=[Depends(require_workspace_access)])
-def search_workspace(workspace_id: str, payload: SearchRequest) -> SearchResponse:
+@router.post("/search", response_model=SearchResponse)
+def search_workspace(
+    workspace_id: str,
+    payload: SearchRequest,
+    auth_mode: str = Depends(require_workspace_access),
+) -> SearchResponse:
     with get_db() as conn:
-        ws = conn.execute("SELECT id FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
-        if not ws:
-            raise HTTPException(status_code=404, detail="Workspace not found.")
+        ws = conn.execute("SELECT * FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
+        _enforce_workspace_limits(ws, workspace_id, auth_mode)
         results = retrieve_citations(conn, workspace_id, payload.query, limit=payload.limit)
     return SearchResponse(workspace_id=workspace_id, results=results)

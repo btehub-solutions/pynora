@@ -1,8 +1,8 @@
 {
-  "title": "pynora",
-  "description": "Provides AI-powered API solutions and tools for developers to integrate advanced language models into applications. Enables businesses to leverage cutting-edge AI capabilities for natural language processing and intelligent automation.",
+  "title": "Pynora — Private AI Knowledge Workspaces & Grounded RAG API",
+  "description": "Upload private documents, enforce PII masking, evaluate answer quality, and deploy cited AI knowledge assistants via a fast workspace-scoped REST & SSE API.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,

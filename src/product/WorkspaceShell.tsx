@@ -180,18 +180,78 @@ function Shell({ children }: { children: ReactNode }) {
           className="pd-nav-link"
           variant="ghost"
           aria-haspopup="dialog"
-          onClick={() => menu.current?.showModal()}
+          onClick={() => {
+            menu.current?.showModal();
+            menu.current?.focus();
+          }}
         >
           <Icon name="more" />
           <span>More</span>
         </Button>
       </nav>
-      <dialog ref={menu} className="pd-dialog pd-mobile-menu" aria-label="More workspace pages">
-        <p className="pd-eyebrow">WORKSPACE MENU</p>
+      <dialog
+        ref={menu}
+        tabIndex={-1}
+        className="pd-dialog pd-mobile-menu"
+        aria-label="More workspace pages"
+        onClick={(event) => {
+          if (event.target === menu.current) menu.current?.close();
+        }}
+      >
+        <div className="pd-mobile-menu-head">
+          <div className="pd-mobile-ws-pill">
+            <span className="pd-avatar" aria-hidden="true">
+              {workspace.name.slice(0, 1).toUpperCase()}
+            </span>
+            {workspaces.length > 1 ? (
+              <select
+                aria-label="Switch workspace"
+                className="pd-mobile-ws-select"
+                value={workspace.id}
+                onChange={(e) => {
+                  choose(e.target.value);
+                  menu.current?.close();
+                }}
+              >
+                {workspaces.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span>{workspace.name}</span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="pd-mobile-menu-close"
+            aria-label="Close menu"
+            onClick={() => menu.current?.close()}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
         <nav aria-label="All workspace pages">{links([...screens])}</nav>
-        <Button variant="secondary" onClick={() => menu.current?.close()}>
-          Close menu
-        </Button>
+        <div className="pd-mobile-menu-footer">
+          <Link
+            href="/legal/privacy/"
+            className="pd-nav-link"
+            onClick={() => menu.current?.close()}
+          >
+            <Icon name="info" /> Privacy & processing
+          </Link>
+          <button
+            type="button"
+            className="pd-nav-link pd-signout-btn"
+            onClick={() => {
+              menu.current?.close();
+              void signOut();
+            }}
+          >
+            <Icon name="arrow" /> Sign out
+          </button>
+        </div>
       </dialog>
     </div>
   );
