@@ -21,7 +21,7 @@ const structuredData = {
       "@id": `${SITE_URL}/#organization`,
       name: "Pynora",
       url: SITE_URL,
-      logo: `${SITE_URL}/pynora.svg`,
+      logo: `${SITE_URL}/icon.svg`,
     },
     {
       "@type": "WebSite",
@@ -71,13 +71,6 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: "/",
-  },
-  icons: {
-    icon: [
-      { url: "/pynora.svg", type: "image/svg+xml" },
-      { url: "/favicon.png", type: "image/png" },
-    ],
-    apple: "/favicon.png",
   },
   robots: {
     index: site.robots.index,
