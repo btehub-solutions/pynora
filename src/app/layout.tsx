@@ -92,9 +92,10 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/og-image.svg",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
+        type: "image/png",
         alt: "Pynora · Private AI knowledge with cited answers",
       },
     ],
@@ -103,7 +104,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: site.title,
     description: site.description,
-    images: ["/og-image.svg"],
+    images: ["/og-image.png"],
   },
 };
 
