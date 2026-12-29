@@ -1,4 +1,5 @@
 import sqlite3
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -92,6 +93,7 @@ def init_db() -> None:
 
             CREATE TABLE IF NOT EXISTS workspaces (
                 id TEXT PRIMARY KEY,
+                owner_id TEXT REFERENCES users(id) ON DELETE CASCADE,
                 name TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'Draft',
                 policy TEXT NOT NULL DEFAULT 'Mask',
@@ -155,20 +157,43 @@ def init_db() -> None:
             """
         )
 
-        row = conn.execute("SELECT COUNT(*) AS count FROM workspaces").fetchone()
-        if row and row["count"] == 0:
+        if conn.is_postgres:
             conn.execute(
-                """
-                INSERT INTO workspaces (id, name, status, policy, assistant_name)
-                VALUES ('default', 'Primary workspace', 'Draft', 'Mask', 'Workspace assistant')
-                """
+                "ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS owner_id TEXT REFERENCES users(id) ON DELETE CASCADE"
             )
-            conn.execute(
-                """
-                INSERT INTO activity_logs (workspace_id, message)
-                VALUES ('default', 'Workspace initialized')
-                """
-            )
+        else:
+            cols = [r["name"] for r in conn.execute("PRAGMA table_info(workspaces)").fetchall()]
+            if "owner_id" not in cols:
+                conn.execute(
+                    "ALTER TABLE workspaces ADD COLUMN owner_id TEXT REFERENCES users(id) ON DELETE CASCADE"
+                )
+
+
+def create_user_default_workspace(
+    conn: DBConnection,
+    user_id: str,
+    email: str,
+    organisation: str,
+) -> str:
+    """Provision an isolated default workspace owned by a newly registered or migrated user."""
+    wid = f"ws-{uuid.uuid4().hex[:8]}"
+    ws_name = f"{organisation.strip()} workspace" if organisation.strip() else "Primary workspace"
+    conn.execute(
+        """
+        INSERT INTO workspaces (id, owner_id, name, status, policy, assistant_name)
+        VALUES (?, ?, ?, 'Draft', 'Mask', ?)
+        """,
+        (wid, user_id, ws_name, f"{ws_name} assistant"),
+    )
+    conn.execute(
+        """
+        INSERT INTO members (id, workspace_id, name, email, role, status)
+        VALUES (?, ?, ?, ?, 'Owner', 'Active')
+        """,
+        (f"mem-{uuid.uuid4().hex[:8]}", wid, email.split("@")[0], email.strip().lower()),
+    )
+    log_activity(conn, wid, "Workspace initialized")
+    return wid
 
 
 def log_activity(conn: DBConnection, workspace_id: str, message: str) -> None:

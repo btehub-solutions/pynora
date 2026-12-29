@@ -1,7 +1,8 @@
 import json
 import uuid
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
+from app.core.security import require_workspace_member
 from app.db.database import get_db, log_activity
 from app.schemas.workspace import SourceItem
 from app.services.ingestion import chunk_pages, extract_pages
@@ -10,7 +11,10 @@ router = APIRouter(prefix="/workspaces/{workspace_id}/sources", tags=["sources"]
 
 
 @router.get("", response_model=list[SourceItem])
-def list_sources(workspace_id: str) -> list[SourceItem]:
+def list_sources(
+    workspace_id: str,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> list[SourceItem]:
     with get_db() as conn:
         rows = conn.execute(
             "SELECT id, name, type, size_mb, status, reason, pii_tokens FROM sources WHERE workspace_id = ? ORDER BY created_at DESC",
@@ -31,7 +35,11 @@ def list_sources(workspace_id: str) -> list[SourceItem]:
 
 
 @router.post("", response_model=SourceItem, status_code=201)
-async def upload_source(workspace_id: str, file: UploadFile = File(...)) -> SourceItem:
+async def upload_source(
+    workspace_id: str,
+    file: UploadFile = File(...),
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> SourceItem:
     raw = await file.read()
     filename = file.filename or "document.txt"
     size_mb = round(max(0.01, len(raw) / (1024 * 1024)), 2)
@@ -97,7 +105,11 @@ async def upload_source(workspace_id: str, file: UploadFile = File(...)) -> Sour
 
 
 @router.delete("/{source_id}", status_code=204)
-def delete_source(workspace_id: str, source_id: str) -> None:
+def delete_source(
+    workspace_id: str,
+    source_id: str,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> None:
     with get_db() as conn:
         row = conn.execute(
             "SELECT name, size_mb, status FROM sources WHERE id = ? AND workspace_id = ?",

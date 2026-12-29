@@ -9,7 +9,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.db.database import get_db
+from app.db.database import create_user_default_workspace, get_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -54,6 +54,7 @@ def register(payload: RegisterRequest) -> AuthResponse:
             "INSERT INTO users (id, email, organisation, password_hash) VALUES (?, ?, ?, ?)",
             (user_id, email, org, pw_hash),
         )
+        create_user_default_workspace(conn, user_id, email, org)
 
     token = create_session_token(user_id)
     return AuthResponse(token=token, user=AuthUser(id=user_id, email=email, organisation=org))

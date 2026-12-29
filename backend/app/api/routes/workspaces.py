@@ -4,9 +4,10 @@ import json
 import secrets
 import uuid
 from typing import Any
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.db.database import DBConnection, get_db, log_activity
+from app.core.security import get_current_user, require_workspace_member
+from app.db.database import DBConnection, create_user_default_workspace, get_db, log_activity
 from app.schemas.workspace import (
     ApiKeyCreate,
     ApiKeyCreated,
@@ -87,27 +88,50 @@ def _build_workspace_detail(conn: DBConnection, row: Any) -> WorkspaceDetail:
 
 
 @router.get("", response_model=list[WorkspaceDetail])
-def list_workspaces() -> list[WorkspaceDetail]:
+def list_workspaces(user: dict[str, str] = Depends(get_current_user)) -> list[WorkspaceDetail]:
     with get_db() as conn:
-        rows = conn.execute("SELECT * FROM workspaces ORDER BY created_at ASC").fetchall()
+        query = """
+            SELECT * FROM workspaces w
+            WHERE w.owner_id = ?
+               OR EXISTS (
+                 SELECT 1 FROM members m
+                 WHERE m.workspace_id = w.id AND LOWER(m.email) = LOWER(?)
+               )
+            ORDER BY w.created_at ASC
+        """
+        rows = conn.execute(query, (user["id"], user["email"])).fetchall()
+        if not rows:
+            create_user_default_workspace(conn, user["id"], user["email"], user["organisation"])
+            rows = conn.execute(query, (user["id"], user["email"])).fetchall()
         return [_build_workspace_detail(conn, r) for r in rows]
 
 
 @router.post("", response_model=WorkspaceDetail, status_code=status.HTTP_201_CREATED)
-def create_workspace(payload: WorkspaceCreate) -> WorkspaceDetail:
+def create_workspace(
+    payload: WorkspaceCreate,
+    user: dict[str, str] = Depends(get_current_user),
+) -> WorkspaceDetail:
     wid = f"ws-{uuid.uuid4().hex[:8]}"
+    name = payload.name.strip()
     with get_db() as conn:
         conn.execute(
-            "INSERT INTO workspaces (id, name, status, policy, assistant_name) VALUES (?, ?, 'Draft', 'Mask', ?)",
-            (wid, payload.name.strip(), f"{payload.name.strip()} assistant"),
+            "INSERT INTO workspaces (id, owner_id, name, status, policy, assistant_name) VALUES (?, ?, ?, 'Draft', 'Mask', ?)",
+            (wid, user["id"], name, f"{name} assistant"),
         )
-        log_activity(conn, wid, f"Workspace '{payload.name.strip()}' created")
+        conn.execute(
+            "INSERT INTO members (id, workspace_id, name, email, role, status) VALUES (?, ?, ?, ?, 'Owner', 'Active')",
+            (f"mem-{uuid.uuid4().hex[:8]}", wid, user["email"].split("@")[0], user["email"].lower()),
+        )
+        log_activity(conn, wid, f"Workspace '{name}' created")
         row = conn.execute("SELECT * FROM workspaces WHERE id = ?", (wid,)).fetchone()
         return _build_workspace_detail(conn, row)
 
 
 @router.get("/{workspace_id}", response_model=WorkspaceDetail)
-def get_workspace(workspace_id: str) -> WorkspaceDetail:
+def get_workspace(
+    workspace_id: str,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> WorkspaceDetail:
     with get_db() as conn:
         row = conn.execute("SELECT * FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
         if not row:
@@ -119,7 +143,11 @@ def get_workspace(workspace_id: str) -> WorkspaceDetail:
 
 
 @router.patch("/{workspace_id}", response_model=WorkspaceDetail)
-def update_workspace(workspace_id: str, payload: WorkspaceUpdate) -> WorkspaceDetail:
+def update_workspace(
+    workspace_id: str,
+    payload: WorkspaceUpdate,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> WorkspaceDetail:
     with get_db() as conn:
         row = conn.execute("SELECT * FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
         if not row:
@@ -167,7 +195,11 @@ def update_workspace(workspace_id: str, payload: WorkspaceUpdate) -> WorkspaceDe
 
 
 @router.post("/{workspace_id}/keys", response_model=ApiKeyCreated, status_code=201)
-def create_api_key(workspace_id: str, payload: ApiKeyCreate) -> ApiKeyCreated:
+def create_api_key(
+    workspace_id: str,
+    payload: ApiKeyCreate,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> ApiKeyCreated:
     key_id = f"key-{uuid.uuid4().hex[:8]}"
     raw_secret = f"pn_live_{secrets.token_urlsafe(24)}"
     prefix = raw_secret[:14] + "..."
@@ -193,14 +225,22 @@ def create_api_key(workspace_id: str, payload: ApiKeyCreate) -> ApiKeyCreated:
 
 
 @router.delete("/{workspace_id}/keys/{key_id}", status_code=204)
-def delete_api_key(workspace_id: str, key_id: str) -> None:
+def delete_api_key(
+    workspace_id: str,
+    key_id: str,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> None:
     with get_db() as conn:
         conn.execute("DELETE FROM api_keys WHERE id = ? AND workspace_id = ?", (key_id, workspace_id))
         log_activity(conn, workspace_id, "API key revoked")
 
 
 @router.post("/{workspace_id}/members", response_model=MemberItem, status_code=201)
-def add_member(workspace_id: str, payload: MemberCreate) -> MemberItem:
+def add_member(
+    workspace_id: str,
+    payload: MemberCreate,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> MemberItem:
     member_id = f"mem-{uuid.uuid4().hex[:8]}"
     with get_db() as conn:
         row = conn.execute("SELECT id FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
@@ -221,7 +261,10 @@ def add_member(workspace_id: str, payload: MemberCreate) -> MemberItem:
 
 
 @router.post("/{workspace_id}/evaluate/generate", response_model=list[EvaluationItem])
-async def generate_evaluation_cases(workspace_id: str) -> list[EvaluationItem]:
+async def generate_evaluation_cases(
+    workspace_id: str,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> list[EvaluationItem]:
     with get_db() as conn:
         ws = conn.execute("SELECT id FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
         if not ws:
@@ -278,7 +321,11 @@ async def generate_evaluation_cases(workspace_id: str) -> list[EvaluationItem]:
 
 
 @router.post("/{workspace_id}/evaluate", response_model=EvaluationResponse)
-async def evaluate_workspace(workspace_id: str, payload: EvaluationRequest) -> EvaluationResponse:
+async def evaluate_workspace(
+    workspace_id: str,
+    payload: EvaluationRequest,
+    _user: dict[str, str] = Depends(require_workspace_member),
+) -> EvaluationResponse:
     with get_db() as conn:
         ws = conn.execute("SELECT * FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
         if not ws:

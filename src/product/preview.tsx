@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { API_V1_BASE, apiFetch } from "../lib/api";
+import { getAuthToken } from "../lib/auth";
 
 export const organisation = "Pynora";
 export const question = "What does our uploaded document say?";
@@ -214,6 +215,9 @@ export default function PreviewProvider({ children }: { children: ReactNode }) {
       if (list.length > 0) {
         setWorkspaces(list.map(mapBackendWorkspace));
         const active = list.find((w) => w.id === id) ?? list[0];
+        if (active.id !== id) {
+          choose(active.id);
+        }
         setMembers(
           active.members.map((m) => ({
             email: m.email,
@@ -263,8 +267,10 @@ export default function PreviewProvider({ children }: { children: ReactNode }) {
   async function uploadSource(file: File): Promise<Source> {
     const form = new FormData();
     form.append("file", file);
+    const token = getAuthToken();
     const res = await fetch(`${API_V1_BASE}/workspaces/${workspace.id}/sources`, {
       method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       body: form,
     });
     if (!res.ok) {

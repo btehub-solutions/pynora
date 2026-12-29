@@ -2,10 +2,10 @@ import hashlib
 import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
-from fastapi import Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 
 from app.core.config import get_settings
-from app.db.database import get_db
+from app.db.database import DBConnection, get_db
 
 
 def hash_password(password: str) -> str:
@@ -98,12 +98,46 @@ def verify_api_key(x_api_key: str | None = Header(default=None)) -> str:
     return x_api_key
 
 
+def user_has_workspace_access(conn: DBConnection, workspace_id: str, user: dict[str, str]) -> bool:
+    """Return True only if the authenticated user owns the workspace or is an active member."""
+    row = conn.execute(
+        """
+        SELECT w.id
+        FROM workspaces w
+        WHERE w.id = ?
+          AND (
+            w.owner_id = ?
+            OR EXISTS (
+              SELECT 1 FROM members m
+              WHERE m.workspace_id = w.id AND LOWER(m.email) = LOWER(?)
+            )
+          )
+        """,
+        (workspace_id, user["id"], user["email"]),
+    ).fetchone()
+    return row is not None
+
+
+def require_workspace_member(
+    workspace_id: str,
+    user: dict[str, str] = Depends(get_current_user),
+) -> dict[str, str]:
+    """Ensure the authenticated user is authorized to access the given workspace."""
+    with get_db() as conn:
+        if not user_has_workspace_access(conn, workspace_id, user):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Workspace '{workspace_id}' not found.",
+            )
+    return user
+
+
 def require_workspace_access(
     workspace_id: str,
     x_api_key: str | None = Header(default=None),
     authorization: str | None = Header(default=None),
 ) -> str:
-    """Authorize workspace query endpoints via workspace-scoped x-api-key or user session."""
+    """Authorize workspace query endpoints via workspace-scoped x-api-key or authorized user session."""
     if x_api_key:
         key_hash = hashlib.sha256(x_api_key.strip().encode("utf-8")).hexdigest()
         with get_db() as conn:
@@ -119,7 +153,13 @@ def require_workspace_access(
         return "api_key"
 
     if authorization and authorization.startswith("Bearer "):
-        get_current_user(authorization)
+        user = get_current_user(authorization)
+        with get_db() as conn:
+            if not user_has_workspace_access(conn, workspace_id, user):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Workspace '{workspace_id}' not found.",
+                )
         return "session"
 
     raise HTTPException(

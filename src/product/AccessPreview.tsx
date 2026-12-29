@@ -175,7 +175,11 @@ export default function AccessPreview({ mode }: { mode: "sign-in" | "sign-up" })
       <aside className="pd-access-right" aria-hidden="true">
         <div className="pd-collage-stage">
           <article className="pd-col-item pd-col-photo">
-            <img src="/images/auth-analyst.jpg" alt="" />
+            <img
+              src="/images/cafe-collaboration.jpg.jpg"
+              alt=""
+              style={{ objectPosition: "center 38%" }}
+            />
           </article>
 
           <article className="pd-col-item pd-col-modular">
