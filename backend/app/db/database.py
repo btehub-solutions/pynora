@@ -1,4 +1,5 @@
 import sqlite3
+import threading
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -7,7 +8,45 @@ from typing import Any, Iterator
 import psycopg
 from psycopg.rows import dict_row
 
+try:
+    from psycopg_pool import ConnectionPool
+except ImportError:  # pragma: no cover - optional in local SQLite-only venvs
+    ConnectionPool = None  # type: ignore[assignment,misc]
+
 from app.core.config import get_settings
+
+_pg_pool: Any = None
+_pg_pool_url: str = ""
+_pg_pool_lock = threading.Lock()
+
+
+def _get_pg_pool(database_url: str) -> Any:
+    global _pg_pool, _pg_pool_url
+    if ConnectionPool is None:
+        return None
+    if _pg_pool is not None and _pg_pool_url == database_url:
+        return _pg_pool
+    with _pg_pool_lock:
+        if _pg_pool is None or _pg_pool_url != database_url:
+            if _pg_pool is not None:
+                _pg_pool.close()
+            _pg_pool = ConnectionPool(
+                conninfo=database_url,
+                min_size=1,
+                max_size=10,
+                kwargs={"row_factory": dict_row},
+            )
+            _pg_pool_url = database_url
+    return _pg_pool
+
+
+def close_db_pool() -> None:
+    global _pg_pool, _pg_pool_url
+    with _pg_pool_lock:
+        if _pg_pool is not None:
+            _pg_pool.close()
+            _pg_pool = None
+            _pg_pool_url = ""
 
 
 class DBConnection:
@@ -41,16 +80,27 @@ def _is_postgres_url(url: str) -> bool:
 def get_db() -> Iterator[DBConnection]:
     settings = get_settings()
     if _is_postgres_url(settings.database_url):
-        conn = psycopg.connect(settings.database_url, row_factory=dict_row)
-        wrapped = DBConnection(conn, is_postgres=True)
-        try:
-            yield wrapped
-            conn.commit()
-        except Exception:
-            conn.rollback()
-            raise
-        finally:
-            conn.close()
+        pool = _get_pg_pool(settings.database_url)
+        if pool is not None:
+            with pool.connection() as conn:
+                wrapped = DBConnection(conn, is_postgres=True)
+                try:
+                    yield wrapped
+                    conn.commit()
+                except Exception:
+                    conn.rollback()
+                    raise
+        else:
+            conn = psycopg.connect(settings.database_url, row_factory=dict_row)
+            wrapped = DBConnection(conn, is_postgres=True)
+            try:
+                yield wrapped
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
     else:
         db_path = Path(settings.database_path)
         db_path.parent.mkdir(parents=True, exist_ok=True)

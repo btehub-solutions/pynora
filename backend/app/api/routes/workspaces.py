@@ -30,27 +30,15 @@ from app.services.retrieval import retrieve_citations
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
 
-def _build_workspace_detail(conn: DBConnection, row: Any) -> WorkspaceDetail:
-    wid = row["id"]
-    sources_rows = conn.execute(
-        "SELECT id, name, type, size_mb, status, reason, pii_tokens FROM sources WHERE workspace_id = ? ORDER BY created_at DESC",
-        (wid,),
-    ).fetchall()
-    keys_rows = conn.execute(
-        "SELECT id, name, prefix, created_at FROM api_keys WHERE workspace_id = ? ORDER BY created_at DESC",
-        (wid,),
-    ).fetchall()
-    members_rows = conn.execute(
-        "SELECT id, name, email, role, status FROM members WHERE workspace_id = ? ORDER BY created_at ASC",
-        (wid,),
-    ).fetchall()
-    activity_rows = conn.execute(
-        "SELECT message FROM activity_logs WHERE workspace_id = ? ORDER BY id DESC LIMIT 20",
-        (wid,),
-    ).fetchall()
-
+def _assemble_workspace_detail(
+    row: Any,
+    sources_rows: list[Any],
+    keys_rows: list[Any],
+    members_rows: list[Any],
+    activity_rows: list[Any],
+) -> WorkspaceDetail:
     return WorkspaceDetail(
-        id=wid,
+        id=row["id"],
         name=row["name"],
         status=row["status"],
         policy=row["policy"],
@@ -87,6 +75,79 @@ def _build_workspace_detail(conn: DBConnection, row: Any) -> WorkspaceDetail:
     )
 
 
+def _build_workspace_detail(conn: DBConnection, row: Any) -> WorkspaceDetail:
+    wid = row["id"]
+    sources_rows = conn.execute(
+        "SELECT id, name, type, size_mb, status, reason, pii_tokens FROM sources WHERE workspace_id = ? ORDER BY created_at DESC",
+        (wid,),
+    ).fetchall()
+    keys_rows = conn.execute(
+        "SELECT id, name, prefix, created_at FROM api_keys WHERE workspace_id = ? ORDER BY created_at DESC",
+        (wid,),
+    ).fetchall()
+    members_rows = conn.execute(
+        "SELECT id, name, email, role, status FROM members WHERE workspace_id = ? ORDER BY created_at ASC",
+        (wid,),
+    ).fetchall()
+    activity_rows = conn.execute(
+        "SELECT message FROM activity_logs WHERE workspace_id = ? ORDER BY id DESC LIMIT 20",
+        (wid,),
+    ).fetchall()
+    return _assemble_workspace_detail(row, sources_rows, keys_rows, members_rows, activity_rows)
+
+
+def _build_workspaces_batch(conn: DBConnection, rows: list[Any]) -> list[WorkspaceDetail]:
+    """Fetch child records for all workspaces in 4 batched queries instead of 4*N queries."""
+    if not rows:
+        return []
+    if len(rows) == 1:
+        return [_build_workspace_detail(conn, rows[0])]
+
+    wids = [r["id"] for r in rows]
+    placeholders = ", ".join("?" for _ in wids)
+
+    sources_by_ws: dict[str, list[Any]] = {wid: [] for wid in wids}
+    for s in conn.execute(
+        f"SELECT id, workspace_id, name, type, size_mb, status, reason, pii_tokens FROM sources WHERE workspace_id IN ({placeholders}) ORDER BY created_at DESC",
+        wids,
+    ).fetchall():
+        sources_by_ws[s["workspace_id"]].append(s)
+
+    keys_by_ws: dict[str, list[Any]] = {wid: [] for wid in wids}
+    for k in conn.execute(
+        f"SELECT id, workspace_id, name, prefix, created_at FROM api_keys WHERE workspace_id IN ({placeholders}) ORDER BY created_at DESC",
+        wids,
+    ).fetchall():
+        keys_by_ws[k["workspace_id"]].append(k)
+
+    members_by_ws: dict[str, list[Any]] = {wid: [] for wid in wids}
+    for m in conn.execute(
+        f"SELECT id, workspace_id, name, email, role, status FROM members WHERE workspace_id IN ({placeholders}) ORDER BY created_at ASC",
+        wids,
+    ).fetchall():
+        members_by_ws[m["workspace_id"]].append(m)
+
+    activity_by_ws: dict[str, list[Any]] = {wid: [] for wid in wids}
+    for a in conn.execute(
+        f"SELECT workspace_id, message FROM activity_logs WHERE workspace_id IN ({placeholders}) ORDER BY id DESC",
+        wids,
+    ).fetchall():
+        bucket = activity_by_ws[a["workspace_id"]]
+        if len(bucket) < 20:
+            bucket.append(a)
+
+    return [
+        _assemble_workspace_detail(
+            r,
+            sources_by_ws[r["id"]],
+            keys_by_ws[r["id"]],
+            members_by_ws[r["id"]],
+            activity_by_ws[r["id"]],
+        )
+        for r in rows
+    ]
+
+
 @router.get("", response_model=list[WorkspaceDetail])
 def list_workspaces(user: dict[str, str] = Depends(get_current_user)) -> list[WorkspaceDetail]:
     with get_db() as conn:
@@ -103,7 +164,7 @@ def list_workspaces(user: dict[str, str] = Depends(get_current_user)) -> list[Wo
         if not rows:
             create_user_default_workspace(conn, user["id"], user["email"], user["organisation"])
             rows = conn.execute(query, (user["id"], user["email"])).fetchall()
-        return [_build_workspace_detail(conn, r) for r in rows]
+        return _build_workspaces_batch(conn, rows)
 
 
 @router.post("", response_model=WorkspaceDetail, status_code=status.HTTP_201_CREATED)

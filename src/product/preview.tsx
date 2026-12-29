@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { API_V1_BASE, apiFetch } from "../lib/api";
 import { getAuthToken } from "../lib/auth";
@@ -207,6 +207,8 @@ const Preview = createContext<PreviewContext | null>(null);
 export default function PreviewProvider({ children }: { children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([emptyWorkspace]);
   const [id, choose] = useState("default");
+  const idRef = useRef(id);
+  idRef.current = id;
   const [members, setMembers] = useState<PreviewContext["members"]>([]);
 
   const refresh = useCallback(async () => {
@@ -214,8 +216,8 @@ export default function PreviewProvider({ children }: { children: ReactNode }) {
       const list = await apiFetch<BackendWorkspace[]>("/workspaces");
       if (list.length > 0) {
         setWorkspaces(list.map(mapBackendWorkspace));
-        const active = list.find((w) => w.id === id) ?? list[0];
-        if (active.id !== id) {
+        const active = list.find((w) => w.id === idRef.current) ?? list[0];
+        if (active.id !== idRef.current) {
           choose(active.id);
         }
         setMembers(
@@ -232,7 +234,7 @@ export default function PreviewProvider({ children }: { children: ReactNode }) {
     } catch {
       // Backend offline fallback keeps empty workspace ready
     }
-  }, [id]);
+  }, []);
 
   useEffect(() => {
     void refresh();

@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.db.database import init_db
+from app.db.database import close_db_pool, init_db
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     init_db()
     yield
+    close_db_pool()
 
 
 def create_app() -> FastAPI:

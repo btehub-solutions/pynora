@@ -26,7 +26,11 @@ function Shell({ children }: { children: ReactNode }) {
       router.replace("/sign-in/");
       return;
     }
-    setUser(getAuthUser());
+    const cached = getAuthUser();
+    if (cached) {
+      setUser(cached);
+      setAuthReady(true);
+    }
     void apiFetch<AuthUser>("/auth/me")
       .then((me) => {
         setUser(me);
