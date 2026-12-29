@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch } from "../lib/api";
+import { apiFetch, warmUpApi } from "../lib/api";
 import { setAuthSession, type AuthUser } from "../lib/auth";
 import { Button, Field } from "../components/ui";
 import { Brand, Chip, Heading, Input, Notice } from "./ui";
@@ -18,6 +18,10 @@ export default function AccessPreview({ mode }: { mode: "sign-in" | "sign-up" })
   const [error, setError] = useState("");
   const router = useRouter();
   const signup = mode === "sign-up";
+
+  useEffect(() => {
+    warmUpApi();
+  }, []);
 
   async function proceed(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

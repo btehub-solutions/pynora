@@ -14,20 +14,41 @@ export class ApiError extends Error {
   }
 }
 
+export function warmUpApi(): void {
+  void fetch(`${API_V1_BASE}/health`, { method: "GET", cache: "no-store" }).catch(() => {});
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAuthToken();
-  let response: Response;
-  try {
-    response = await fetch(`${API_V1_BASE}${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...init?.headers,
-      },
-    });
-  } catch {
-    throw new Error(`Cannot reach API server at ${API_ORIGIN}. Make sure the backend is running.`);
+  const maxAttempts = 3;
+  let response: Response | undefined;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      response = await fetch(`${API_V1_BASE}${path}`, {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...init?.headers,
+        },
+      });
+      break;
+    } catch {
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+        continue;
+      }
+      throw new Error(
+        "Unable to connect to the server right now. It may be waking up—please wait a few seconds and try again.",
+      );
+    }
+  }
+
+  if (!response) {
+    throw new Error(
+      "Unable to connect to the server right now. It may be waking up—please wait a few seconds and try again.",
+    );
   }
   if (!response.ok) {
     let detail = `Pynora API error: ${response.status}`;
