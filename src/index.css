@@ -562,6 +562,14 @@ h1 {
   resize: vertical;
 }
 
+@media (hover: none) and (pointer: coarse), (max-width: 56rem) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem) !important;
+  }
+}
+
 .principle-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
