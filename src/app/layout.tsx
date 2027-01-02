@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import site from "../../.figma/make/site.json";
 import "../index.css";
@@ -8,6 +8,7 @@ import "../landing/sections.css";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import SmoothScroll from "@/components/SmoothScroll";
+import PwaRegister from "@/components/PwaRegister";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -53,8 +54,29 @@ const structuredData = {
   ],
 };
 
+export const viewport: Viewport = {
+  themeColor: "#080809",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: "Pynora",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Pynora",
+  },
   title: {
     default: site.title,
     template: "%s · Pynora",
@@ -118,6 +140,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
+        <PwaRegister />
         <SmoothScroll />
         {children}
       </body>
