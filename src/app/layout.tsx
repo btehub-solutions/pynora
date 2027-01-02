@@ -58,6 +58,7 @@ export const viewport: Viewport = {
   themeColor: "#080809",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -74,7 +75,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "black",
     title: "Pynora",
   },
   title: {
