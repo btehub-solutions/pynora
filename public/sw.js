@@ -1,4 +1,4 @@
-const CACHE_NAME = "pynora-pwa-v2";
+const CACHE_NAME = "pynora-pwa-v3";
 const PRECACHE_URLS = [
   "/",
   "/manifest.webmanifest",

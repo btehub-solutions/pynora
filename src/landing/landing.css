@@ -777,8 +777,9 @@
 @media (max-width: 51.25rem) {
   .pynora {
     --pynora-header-height: 3.75rem;
-    --pynora-stage-edge: 9.48cqw;
+    --pynora-stage-edge: 9.48vw;
     --pynora-stage-height: clamp(25rem, 70svh, 36rem);
+    container-type: normal;
   }
 
   .pynora-header {
